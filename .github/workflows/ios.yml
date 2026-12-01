@@ -1,0 +1,34 @@
+name: Compila SaraDieta per iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Genera progetto Xcode
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+
+      - name: Compila per iPhone
+        run: |
+          xcodebuild -project SaraDieta.xcodeproj -scheme SaraDieta -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' ARCHS=arm64 build
+          mkdir -p Payload output
+          cp -R build/Build/Products/Release-iphoneos/SaraDieta.app Payload/
+          zip -qry output/SaraDieta-v5-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SaraDieta-iPhone-IPA
+          path: output/SaraDieta-v5-unsigned.ipa
+          if-no-files-found: error
